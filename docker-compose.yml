@@ -1,0 +1,28 @@
+services:
+  ignitia-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ignitia-web-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:/app/data/ignitia.db
+      - SESSION_SECRET=${SESSION_SECRET:-ignitia-psit-2027-docker-secret}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - NEXT_PUBLIC_RAZORPAY_KEY_ID=${NEXT_PUBLIC_RAZORPAY_KEY_ID:-}
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+    volumes:
+      - ignitia_sqlite_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  ignitia_sqlite_data:

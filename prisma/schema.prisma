@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String             @id @default(cuid())
+  name         String
+  rollNumber   String             @unique
+  userIdCode   String             @unique
+  email        String             @unique
+  passwordHash String
+  college      String             @default("PSIT Kanpur")
+  department   String             @default("CS")
+  year         String             @default("2nd Year")
+  phone        String             @default("")
+  role         String             @default("STUDENT")
+  createdAt    DateTime           @default(now())
+  orders       Order[]
+  tickets      Ticket[]
+  clubFollows  ClubFollow[]
+  bookmarks    ScheduleBookmark[]
+}
+
+model Club {
+  id             String       @id @default(cuid())
+  slug           String       @unique
+  name           String
+  tagline        String
+  category       String
+  description    String
+  accentColor    String
+  iconName       String
+  leadName       String
+  leadEmail      String
+  memberCount    Int          @default(50)
+  points         Int          @default(100)
+  highlightsJson String       @default("[]")
+  createdAt      DateTime     @default(now())
+  events         Event[]
+  followers      ClubFollow[]
+}
+
+model Event {
+  id              String             @id @default(cuid())
+  slug            String             @unique
+  title           String
+  subtitle        String
+  description     String
+  clubId          String
+  club            Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  category        String
+  department      String             @default("ALL")
+  day             Int
+  startTime       String
+  endTime         String
+  venue           String
+  feeInr          Int                @default(0)
+  prizePool       String
+  minTeamSize     Int                @default(1)
+  maxTeamSize     Int                @default(1)
+  capacity        Int                @default(100)
+  registeredCount Int                @default(0)
+  rulesJson       String             @default("[]")
+  featured        Boolean            @default(false)
+  imageGradient   String
+  createdAt       DateTime           @default(now())
+  orderItems      OrderItem[]
+  tickets         Ticket[]
+  bookmarks       ScheduleBookmark[]
+}
+
+model PassTier {
+  id               String      @id @default(cuid())
+  slug             String      @unique
+  name             String
+  tagline          String
+  priceInr         Int
+  originalPriceInr Int
+  perksJson        String      @default("[]")
+  accentColor      String
+  badge            String
+  isPopular        Boolean     @default(false)
+  orderItems       OrderItem[]
+  tickets          Ticket[]
+}
+
+model Order {
+  id                String      @id @default(cuid())
+  orderCode         String      @unique
+  userId            String
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amountInr         Int
+  currency          String      @default("INR")
+  status            String      @default("PENDING")
+  paymentMode       String      @default("SANDBOX")
+  razorpayOrderId   String?     @unique
+  razorpayPaymentId String?
+  razorpaySignature String?
+  createdAt         DateTime    @default(now())
+  paidAt            DateTime?
+  items             OrderItem[]
+  tickets           Ticket[]
+}
+
+model OrderItem {
+  id              String    @id @default(cuid())
+  orderId         String
+  order           Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  itemType        String
+  eventId         String?
+  event           Event?    @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  passTierId      String?
+  passTier        PassTier? @relation(fields: [passTierId], references: [id], onDelete: SetNull)
+  title           String
+  unitPriceInr    Int
+  quantity        Int       @default(1)
+  teamName        String?
+  teamMembersJson String?
+}
+
+model Ticket {
+  id           String    @id @default(cuid())
+  ticketCode   String    @unique
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId      String
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  eventId      String?
+  event        Event?    @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  passTierId   String?
+  passTier     PassTier? @relation(fields: [passTierId], references: [id], onDelete: SetNull)
+  holderName   String
+  holderEmail  String
+  title        String
+  venue        String
+  scheduleText String
+  teamName     String?
+  checkedIn    Boolean   @default(false)
+  checkedInAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model ClubFollow {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clubId    String
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, clubId])
+}
+
+model ScheduleBookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, eventId])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  category  String
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
